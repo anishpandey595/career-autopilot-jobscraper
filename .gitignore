@@ -1,0 +1,25 @@
+# Python & Virtual Environment
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Secrets, Environment & Personal Profile Data
+.env
+.env.*
+!.env.example
+data/career_profile.json
+
+# Generated Outputs, Logs, Lockfiles & Local Databases
+outputs/
+logs/
+*.flag
+*.log
+data/*.sqlite
+data/*.db
+
+# OS / Editor
+.DS_Store
+Thumbs.db

@@ -1,0 +1,16 @@
+Role: Data & LLM Evaluation Analyst (Remote)
+Location: Remote (Worldwide)
+Compensation: Paid
+
+About the Role:
+Join our applied AI quality team to evaluate LLM outputs, benchmark RAG pipelines, and analyze structured/unstructured text datasets.
+
+Responsibilities:
+- Benchmark standalone LLMs against RAG and abstention-aware retrieval pipelines for factual accuracy and hallucination rate.
+- Analyze noisy real-world text logs and design deterministic rule-based pre-filters before escalating edge cases to LLMs.
+- Produce structured JSON evaluation reports, track precision/abstention metrics, and document failure modes.
+
+Requirements:
+- Experience with Python, SQL/JSON data processing, and LLM/RAG evaluation.
+- Understanding of prompt engineering, retrieval grounding, and abstention strategies.
+- Strong analytical writing and reproducible benchmarking habits.

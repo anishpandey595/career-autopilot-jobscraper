@@ -1,0 +1,16 @@
+Role: AI Video & Media Automation Engineer (Remote)
+Location: Remote
+Compensation: Paid
+
+About the Role:
+We are building an automated content engine that turns long-form streams and podcasts into high-retention vertical Shorts and Reels.
+
+Responsibilities:
+- Build automated Python video clipping pipelines using faster-whisper for local transcription and FFmpeg (libx264) for rendering.
+- Generate programmatic overlays, kinetic captions, and 9:16 vertical layouts using Remotion or HyperFrames.
+- Collaborate with editors using DaVinci Resolve and CapCut to refine pacing, hooks, and visual polish.
+
+Requirements:
+- Experience with faster-whisper, FFmpeg, Remotion, or programmatic video frameworks.
+- Background in short-form video editing (Reels/Shorts, DaVinci Resolve, CapCut).
+- Strong Python scripting and media pipeline debugging skills.

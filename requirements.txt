@@ -1,0 +1,10 @@
+pydantic>=2.10
+jinja2>=3.1
+requests>=2.32
+python-dotenv>=1.0
+pypdf>=5.0
+pytest>=8.0
+beautifulsoup4>=4.12
+feedparser>=6.0
+# Optional Stage 2 adapter (gracefully skipped if omitted):
+# python-jobspy>=1.1

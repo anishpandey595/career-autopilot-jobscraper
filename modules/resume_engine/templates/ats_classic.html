@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>{{ resume.locked_facts.full_name }} - Resume</title>
+  <style>
+    @page {
+      size: A4;
+      margin: {{ page_margin }};
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+      color: #111111;
+      font-size: {{ base_font_size }};
+      line-height: {{ line_height }};
+      background: #ffffff;
+    }
+
+    .resume-container {
+      width: 100%;
+    }
+
+    header {
+      border-bottom: 1.5px solid #222222;
+      padding-bottom: {{ header_pad_bottom }};
+      margin-bottom: {{ section_gap }};
+    }
+
+    h1 {
+      font-size: {{ h1_size }};
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: #111111;
+      margin-bottom: 2px;
+    }
+
+    .contact-line {
+      font-size: {{ contact_size }};
+      color: #222222;
+    }
+
+    .contact-line a {
+      color: #111111;
+      text-decoration: none;
+    }
+
+    section {
+      margin-bottom: {{ section_gap }};
+    }
+
+    h2 {
+      font-size: {{ h2_size }};
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #111111;
+      border-bottom: 1px solid #222222;
+      padding-bottom: 2px;
+      margin-bottom: {{ h2_margin_bottom }};
+    }
+
+    .summary-text {
+      color: #111111;
+    }
+
+    .item-block {
+      margin-bottom: {{ item_gap }};
+    }
+
+    .item-header {
+      font-weight: 700;
+      color: #111111;
+    }
+
+    .item-meta {
+      font-size: {{ meta_size }};
+      color: #333333;
+      margin-bottom: 2px;
+    }
+
+    .item-meta a {
+      color: #111111;
+      text-decoration: none;
+    }
+
+    ul.bullets {
+      list-style-type: disc;
+      margin-left: 16px;
+      margin-top: 2px;
+    }
+
+    ul.bullets li {
+      margin-bottom: {{ bullet_gap }};
+    }
+
+    .skills-row {
+      margin-bottom: {{ skill_gap }};
+    }
+
+    .skills-cat {
+      font-weight: 700;
+      color: #111111;
+    }
+  </style>
+</head>
+<body>
+  <main class="resume-container">
+    <header>
+      <h1>{{ resume.locked_facts.full_name }}</h1>
+      <div class="contact-line">
+        {{ resume.locked_facts.location }} |
+        {{ resume.locked_facts.phone }} |
+        <a href="mailto:{{ resume.locked_facts.email }}">{{ resume.locked_facts.email }}</a> |
+        <a href="{{ resume.locked_facts.github_url }}">github.com/{{ resume.locked_facts.github_username }}</a> |
+        <a href="{{ resume.locked_facts.portfolio_url }}">{{ resume.locked_facts.portfolio_url | replace('https://', '') }}</a>{% if resume.locked_facts.linkedin_url and resume.locked_facts.linkedin_url != 'TODO_VERIFY' %} | <a href="{{ resume.locked_facts.linkedin_url }}">LinkedIn</a>{% endif %}
+      </div>
+    </header>
+
+    {% if resume.summary %}
+    <section aria-label="Summary">
+      <h2>Summary</h2>
+      <p class="summary-text">{{ resume.summary }}</p>
+    </section>
+    {% endif %}
+
+    {% if resume.skill_groups %}
+    <section aria-label="Technical Skills">
+      <h2>Technical Skills</h2>
+      {% for group in resume.skill_groups %}
+      <div class="skills-row">
+        <span class="skills-cat">{{ group.category }}:</span>
+        <span>{{ group.items | join(', ') }}</span>
+      </div>
+      {% endfor %}
+    </section>
+    {% endif %}
+
+    {% if resume.projects %}
+    <section aria-label="Projects">
+      <h2>Projects</h2>
+      {% for proj in resume.projects %}
+      <article class="item-block">
+        <div class="item-header">{{ proj.name }} — {{ proj.role_or_subtitle }}</div>
+        <div class="item-meta">
+          {{ proj.date_range }}{% if proj.url %} | <a href="{{ proj.url }}">{{ proj.url | replace('https://', '') }}</a>{% endif %}
+        </div>
+        {% if proj.bullets %}
+        <ul class="bullets">
+          {% for bullet in proj.bullets %}
+          <li>{{ bullet }}</li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+      </article>
+      {% endfor %}
+    </section>
+    {% endif %}
+
+    {% if resume.experience %}
+    <section aria-label="Experience">
+      <h2>Experience</h2>
+      {% for exp in resume.experience %}
+      <article class="item-block">
+        <div class="item-header">{{ exp.title }} — {{ exp.organization }}</div>
+        <div class="item-meta">{{ exp.date_range }} | {{ exp.location }}</div>
+        {% if exp.bullets %}
+        <ul class="bullets">
+          {% for bullet in exp.bullets %}
+          <li>{{ bullet }}</li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+      </article>
+      {% endfor %}
+    </section>
+    {% endif %}
+
+    {% if resume.education %}
+    <section aria-label="Education">
+      <h2>Education</h2>
+      {% for edu in resume.education %}
+      <article class="item-block">
+        <div class="item-header">{{ edu.degree }} — {{ edu.institution }}</div>
+        <div class="item-meta">{{ edu.start_year }} - {{ edu.end_year }} | {{ edu.score_label }} | {{ edu.location }}</div>
+      </article>
+      {% endfor %}
+    </section>
+    {% endif %}
+  </main>
+</body>
+</html>

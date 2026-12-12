@@ -1,0 +1,23 @@
+{
+  "greenhouse": [
+    "vercel",
+    "scaleai",
+    "huggingface",
+    "runwayml",
+    "retool",
+    "supabase"
+  ],
+  "lever": [
+    "cohere",
+    "mistral",
+    "modal",
+    "n8n"
+  ],
+  "ashby": [
+    "perplexity",
+    "linear",
+    "anysphere",
+    "replicate",
+    "elevenlabs"
+  ]
+}

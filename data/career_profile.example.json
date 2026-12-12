@@ -1,0 +1,249 @@
+{
+  "schema_version": "1.0.0",
+  "locked_facts": {
+    "full_name": "Alex Rivera",
+    "email": "candidate@example.com",
+    "phone": "+1-555-010-2026",
+    "location": "Remote / Bengaluru, India",
+    "github_username": "alexrivera-dev",
+    "github_url": "https://github.com/alexrivera-dev",
+    "linkedin_url": "https://www.linkedin.com/in/alexrivera-dev",
+    "portfolio_url": "https://alexrivera.example.dev",
+    "target_roles": [
+      "Global Remote AI Engineer",
+      "Python Automation Engineer",
+      "Data & LLM Analyst",
+      "AI Video-Tech Engineer"
+    ]
+  },
+  "summary_templates": {
+    "universal": "Computer Science undergraduate (CGPA 8.20) building local-first AI applications, Python automation pipelines, and cross-platform tools. Shipped production BYOK LLM web apps, hybrid abstention RAG systems, and mobile financial automation.",
+    "ai-dev": "Computer Science undergraduate specializing in Python automation, LLM API orchestration, and local-first AI systems. Built production BYOK web AI apps, abstention-aware RAG pipelines, and deterministic offline-first workflows.",
+    "data-ops": "Computer Science undergraduate focused on LLM evaluation, RAG benchmarking, and structured data pipelines. Built two-layer abstention RAG benchmarks and deterministic parsing engines for noisy real-world text.",
+    "video-tech": "Computer Science undergraduate and former Video Editor Intern combining Python media automation (faster-whisper, FFmpeg, Remotion, HyperFrames) with short-form editing (DaVinci Resolve, CapCut) to build end-to-end AI video clipping workflows.",
+    "flutter": "Computer Science undergraduate building offline-first Flutter & Firebase applications with native Android NotificationListenerService integration, deterministic SMS parsing, and Google Drive sync."
+  },
+  "education": [
+    {
+      "id": "edu-bsc-cs",
+      "degree": "B.Sc. (Hons) Computer Science",
+      "institution": "Example Institute of Technology",
+      "location": "New Delhi, India",
+      "start_year": "2023",
+      "end_year": "2027",
+      "cgpa": "8.20",
+      "score_label": "CGPA 8.20 (Current)",
+      "include_in_universal": true
+    }
+  ],
+  "skill_groups": [
+    {
+      "id": "skills-languages",
+      "category": "Languages & Core",
+      "lanes": ["ai-dev", "data-ops", "video-tech", "flutter"],
+      "include_in_universal": true,
+      "items": ["Python", "Dart", "TypeScript", "JavaScript", "SQL", "PowerShell"]
+    },
+    {
+      "id": "skills-ai-llm",
+      "category": "AI, LLMs & RAG",
+      "lanes": ["ai-dev", "data-ops"],
+      "include_in_universal": true,
+      "items": [
+        "LLM APIs (Gemini, Groq)",
+        "Retrieval-Augmented Generation (RAG)",
+        "Prompt Engineering",
+        "Abstention & Hallucination Evaluation",
+        "Structured JSON Extraction"
+      ]
+    },
+    {
+      "id": "skills-backend-cloud",
+      "category": "Web, Cloud & Automation",
+      "lanes": ["ai-dev", "flutter", "data-ops"],
+      "include_in_universal": true,
+      "items": [
+        "REST APIs",
+        "Firebase (Auth, Firestore)",
+        "Google Drive API",
+        "GitHub Pages & Actions",
+        "Git",
+        "Pydantic",
+        "Jinja2"
+      ]
+    },
+    {
+      "id": "skills-mobile",
+      "category": "Mobile & Android",
+      "lanes": ["flutter", "ai-dev"],
+      "include_in_universal": true,
+      "items": [
+        "Flutter",
+        "Android NotificationListenerService",
+        "Offline-First Architecture"
+      ]
+    },
+    {
+      "id": "skills-video-tech",
+      "category": "AI Video & Media Engineering",
+      "lanes": ["video-tech"],
+      "include_in_universal": false,
+      "items": [
+        "faster-whisper",
+        "FFmpeg (libx264)",
+        "Remotion",
+        "HyperFrames",
+        "freecut",
+        "DaVinci Resolve",
+        "CapCut"
+      ]
+    },
+    {
+      "id": "skills-windows-sys",
+      "category": "Desktop & System Utilities",
+      "lanes": ["ai-dev"],
+      "include_in_universal": false,
+      "items": [
+        "Windows System Tray Utilities",
+        "Headless Browser Automation",
+        "pytest"
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "id": "proj-finance-tracker",
+      "name": "Offline Finance & SMS Parser App",
+      "url": "https://github.com/alexrivera-dev/offline-finance-app",
+      "date_range": "2025 - Present",
+      "role_or_subtitle": "Flutter, Firebase, Android SMS/UPI Parser",
+      "lanes": ["ai-dev", "flutter"],
+      "include_in_universal": true,
+      "priority": 100,
+      "keywords": [
+        "flutter", "firebase", "android", "sms", "upi", "notification",
+        "parsing", "voice", "google drive", "offline-first", "automation",
+        "python", "mobile", "dart", "firestore"
+      ],
+      "bullets": [
+        "Built an offline-first personal finance app parsing Android SMS and payment notifications deterministically before escalating unknown merchants to AI.",
+        "Implemented voice expense logging and secret-stripped Google Drive backup sync alongside Firebase Auth and Firestore.",
+        "Deployed web companion with automated CI builds and unit-tested local merchant/SMS parsing rules."
+      ]
+    },
+    {
+      "id": "proj-byok-chatbot",
+      "name": "BYOK Multi-Provider Web AI Assistant",
+      "url": "https://github.com/alexrivera-dev/byok-ai-chat",
+      "date_range": "2024 - Present",
+      "role_or_subtitle": "BYOK Web AI Chatbot & Multi-Provider Proxy",
+      "lanes": ["ai-dev"],
+      "include_in_universal": true,
+      "priority": 95,
+      "keywords": [
+        "ai", "llm", "chatbot", "byok", "gemini", "groq", "nvidia",
+        "github pages", "google drive", "api", "secret stripping", "react",
+        "typescript", "automation", "prompt"
+      ],
+      "bullets": [
+        "Shipped a Bring-Your-Own-Key (BYOK) web AI assistant supporting Gemini, Groq, and open-weight GPU backends.",
+        "Engineered Google Drive chat backup with strict client-side secret stripping so user API keys remain strictly in local storage.",
+        "Designed multi-step conversational workflows and provider fallback routing across heterogeneous LLM REST APIs."
+      ]
+    },
+    {
+      "id": "proj-abstention-rag",
+      "name": "Hybrid Abstention RAG Benchmark",
+      "url": "https://github.com/alexrivera-dev/abstention-rag",
+      "date_range": "2025",
+      "role_or_subtitle": "LLM Evaluation & Two-Layer Abstention Benchmark",
+      "lanes": ["ai-dev", "data-ops"],
+      "include_in_universal": true,
+      "priority": 90,
+      "keywords": [
+        "rag", "abstention", "llm", "evaluation", "benchmark", "hallucination",
+        "python", "retrieval", "data", "analytics", "nlp", "helpdesk", "qa",
+        "accuracy", "json"
+      ],
+      "bullets": [
+        "Built and benchmarked standalone LLMs vs. standard RAG vs. a two-layer abstention RAG pipeline on institutional helpdesk queries.",
+        "Implemented confidence and retrieval-grounding checks so the assistant abstains cleanly instead of hallucinating out-of-scope answers.",
+        "Structured repeatable evaluation datasets and comparison reports across retrieval thresholds and prompt variants."
+      ]
+    },
+    {
+      "id": "proj-ai-video-pipeline",
+      "name": "Automated AI Video Clipping Pipeline",
+      "url": "https://github.com/alexrivera-dev/ai-video-clipper",
+      "date_range": "2025 - Present",
+      "role_or_subtitle": "faster-whisper, Remotion, HyperFrames, freecut",
+      "lanes": ["ai-dev", "video-tech"],
+      "include_in_universal": false,
+      "priority": 85,
+      "keywords": [
+        "video", "faster-whisper", "whisper", "remotion", "hyperframes", "freecut",
+        "ffmpeg", "libx264", "automation", "shorts", "reels", "captions", "subtitles",
+        "python", "media", "clipping", "youtube"
+      ],
+      "bullets": [
+        "Automated end-to-end long-form to vertical 9:16 clip generation using local faster-whisper transcription, loudness detection, and AI moment selection.",
+        "Built programmatic motion overlays, burned-in word-level captions, and CPU-safe libx264 rendering pipelines.",
+        "Eliminated cloud transcription costs by running all speech-to-text and editing stages locally on constrained CPU hardware."
+      ]
+    },
+    {
+      "id": "proj-windows-utilities",
+      "name": "Windows System Tray & Capture Utilities",
+      "url": "https://github.com/alexrivera-dev/windows-utilities",
+      "date_range": "2025",
+      "role_or_subtitle": "Python & Desktop Automation Tools",
+      "lanes": ["ai-dev"],
+      "include_in_universal": false,
+      "priority": 70,
+      "keywords": [
+        "python", "windows", "automation", "cli", "system tray", "monitoring",
+        "ram", "utility", "desktop", "tooling"
+      ],
+      "bullets": [
+        "Developed an offline Python system-tray memory watchdog with configurable threshold alerts and local JSON configuration.",
+        "Built a lightweight hotkey-driven Windows full-screen capture utility designed for minimal memory overhead."
+      ]
+    }
+  ],
+  "experience": [
+    {
+      "id": "exp-video-intern",
+      "title": "Video Editor Intern",
+      "organization": "Example Media Studio",
+      "location": "Remote",
+      "date_range": "Nov 2023 - Feb 2024",
+      "lanes": ["video-tech", "universal-exp"],
+      "include_in_universal": true,
+      "priority": 80,
+      "keywords": [
+        "video", "reels", "shorts", "davinci resolve", "capcut", "editing",
+        "social media", "content", "media"
+      ],
+      "bullets": [
+        "Edited short-form Reels/Shorts and event videos using DaVinci Resolve and CapCut to support outreach campaigns.",
+        "Collaborated with content and design teams to deliver campaign edits under tight turnaround schedules."
+      ]
+    },
+    {
+      "id": "exp-society-lead",
+      "title": "Technical Society Coordinator",
+      "organization": "Example Institute of Technology",
+      "location": "New Delhi, India",
+      "date_range": "Jun 2025 - Jun 2026",
+      "lanes": ["leadership"],
+      "include_in_universal": false,
+      "priority": 50,
+      "keywords": [
+        "leadership", "management", "team", "events", "coordination"
+      ],
+      "bullets": [
+        "Led workshop mentoring, technical direction, and inter-college event execution."
+      ]
+    }
+  ]
+}

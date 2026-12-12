@@ -1,0 +1,17 @@
+Role: Junior AI & Python Automation Engineer (Global Remote)
+Location: Global Remote (Async-friendly, India/EMEA/APAC welcome)
+Compensation: Paid Full-Time / Contract
+
+About the Role:
+We are looking for a hands-on Junior AI & Python Automation Engineer to build reliable LLM-powered workflows, deterministic data/text parsers, and API integrations.
+
+Responsibilities:
+- Build Python automation scripts and CLI tools that orchestrate REST APIs and LLM providers (Gemini, Groq, OpenAI-compatible endpoints).
+- Design structured JSON extraction and Retrieval-Augmented Generation (RAG) pipelines with strict hallucination guardrails.
+- Implement offline-first / fallback logic so automation workflows degrade gracefully under rate limits or network failures.
+- Write clean, well-tested code using pytest, Pydantic, and Git.
+
+Requirements:
+- Strong Python fundamentals, REST API integration, and Git workflow experience.
+- Practical experience shipping AI chatbots, RAG systems, or automated parsing pipelines.
+- Familiarity with prompt engineering, secret hygiene, and automated unit testing.
