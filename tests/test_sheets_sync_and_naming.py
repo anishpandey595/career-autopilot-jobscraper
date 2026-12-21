@@ -99,6 +99,7 @@ def test_sync_radar_to_drive_uploads_and_exports_feed(
             str(cache_out),
             "--date",
             "2026-12-12",
+            "--tailor-pdfs",
         ]
     )
     assert rc == 0
@@ -230,7 +231,7 @@ def test_morning_bat_script_contains_lockfile_network_wait_and_edge_cleanup() ->
     assert ".flag" in text
     assert "1.1.1.1" in text
     assert "career_cli.py" in text
-    assert "morning --max-tailor 5" in text
+    assert "morning" in text
     assert "morning_autopilot.log" in text
     assert "msedge.exe" in text
     assert "--headless" in text

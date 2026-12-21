@@ -92,6 +92,11 @@ def _build_parser() -> argparse.ArgumentParser:
     p_morning.add_argument("--statuses-file", default=None)
     p_morning.add_argument("--offline-sample", action="store_true")
     p_morning.add_argument("--no-pdf", action="store_true")
+    p_morning.add_argument(
+        "--tailor-pdfs",
+        action="store_true",
+        help="Opt into per-job Edge Headless PDF tailoring (default is fast Suggestion Mode).",
+    )
     p_morning.add_argument("--no-drive-sync", action="store_true")
     p_morning.add_argument("--db-path", default="data/applied_history.sqlite")
     p_morning.add_argument("--profile", default="data/career_profile.json")
@@ -127,6 +132,11 @@ def _build_parser() -> argparse.ArgumentParser:
     p_radar_sync.add_argument("--remote-root", default="Career_Autopilot_Resumes")
     p_radar_sync.add_argument("--date", default=None)
     p_radar_sync.add_argument("--limit", type=int, default=50)
+    p_radar_sync.add_argument(
+        "--tailor-pdfs",
+        action="store_true",
+        help="Upload per-job tailored PDFs too (default uploads only the 4 base resumes).",
+    )
 
     p_pull_decisions = sub.add_parser(
         "pull-decisions",
@@ -216,6 +226,7 @@ def main(argv: list[str] | None = None) -> int:
                 remote_root=args.remote_root,
                 date_str=args.date,
                 limit=args.limit,
+                suggestion_mode=not args.tailor_pdfs,
             )
             print(json.dumps(sync_res, indent=2))
             return 0
@@ -265,13 +276,15 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"Warning: Sheet decisions pull failed: {exc}", file=sys.stderr)
                 decisions_sync_summary = {"found": False, "error": str(exc)}
 
+        # Suggestion-Based Resume Mode is default (zero Edge Headless PDF rendering)
+        effective_no_pdf = args.no_pdf or (not args.tailor_pdfs)
         raw_sources = {s.strip().lower() for s in args.sources.split(",") if s.strip()}
         digest, written = run_radar_pipeline(
             top_n=args.top,
-            max_tailor=args.max_tailor,
+            max_tailor=args.max_tailor if args.tailor_pdfs else 0,
             sources=raw_sources,
             offline_sample=args.offline_sample,
-            no_pdf=args.no_pdf,
+            no_pdf=effective_no_pdf,
             profile_path=args.profile,
             boards_path=args.boards,
             db_path=args.db_path,
@@ -281,11 +294,12 @@ def main(argv: list[str] | None = None) -> int:
         li_status = check_token_status(env_path=args.env_file)
 
         drive_sync_summary = None
-        if not args.offline_sample and not args.no_drive_sync and not args.no_pdf:
+        if not args.offline_sample and not args.no_drive_sync:
             drive_sync_summary = sync_radar_to_drive(
                 db_path=args.db_path,
                 resumes_dir=args.resumes_dir,
                 date_str=digest.date_str,
+                suggestion_mode=not args.tailor_pdfs,
             )
 
         action_summary = {

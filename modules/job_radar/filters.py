@@ -151,7 +151,18 @@ _NON_TARGET_TITLE_RE = re.compile(
     r"ads?\s+quality\s+rater|search\s+quality\s+rater|quality\s+rater|"
     r"office\s+assistant|virtual\s+assistant|administrative\s+assistant|admin\s+assistant|executive\s+assistant|"
     r"freelance\s+writer|content\s+writer|technical\s+writer|"
-    r"smart\s+contract|solidity|blockchain|web3|defi)\b",
+    r"smart\s+contract|solidity|blockchain|web3|defi|"
+    r"community\s*(?:&|and)\s*belonging|community\s+partner|candidate\s+experience|"
+    r"people\s+partner|talent\s+partner|social\s+media\s+manager|"
+    r"product\s+manager|project\s+manager|program\s+manager|"
+    r"welsh|language\s+specialist|audio\s+specialist)\b",
+    re.IGNORECASE,
+)
+
+# Explicit non-India geo tags embedded inside the job title itself
+_TITLE_NON_INDIA_GEO_RE = re.compile(
+    r"\b(?:latam|emea|europe\s+only|us\s+only|usa\s+only|uk\s+only|canada\s+only)\b|"
+    r"\(\s*remote\s*,\s*(?:latam|emea|us|usa|uk|eu|europe|canada)\s*\)",
     re.IGNORECASE,
 )
 
@@ -393,6 +404,9 @@ def evaluate_job(job: JobPosting) -> FilterDecision:
 
     if _NON_TARGET_TITLE_RE.search(title):
         kill_reasons.append("Non-Target Role (Sales/Marketing/Ops/IT/Rater/Writer/Web3)")
+
+    if _TITLE_NON_INDIA_GEO_RE.search(title):
+        kill_reasons.append("Region Lock (Title Geo Tag)")
 
     if _NON_TARGET_COMPANY_RE.search(company):
         kill_reasons.append("Blocked Company (Low-Signal/Spam)")

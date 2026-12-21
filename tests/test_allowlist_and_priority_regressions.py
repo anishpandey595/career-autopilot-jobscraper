@@ -369,8 +369,10 @@ def test_node_unified_gs_priority_and_auto_archive_preserves_user_decisions() ->
     assert.strictEqual(hiById['job_user_applied'][2], 'APPLIED');
     assert.strictEqual(hiById['job_user_rejected'][2], 'REJECTED');
     assert.strictEqual(hiById['job_hist_applied'][2], 'APPLIED');
-    assert.strictEqual(hiById['job_skip_kuwait'][2], 'SKIP');
-    assert.strictEqual(hiById['job_skip_iapwe'][2], 'SKIP');
+    assert.strictEqual(hiById['job_skip_kuwait'][2], 'SKIPPED');
+    assert.strictEqual(hiById['job_skip_iapwe'][2], 'SKIPPED');
+    assert.strictEqual(hiById['job_skip_kuwait'][3], 'Filtered');
+    assert.strictEqual(hiById['job_skip_iapwe'][3], 'Filtered');
     assert.match(String(hiById['job_skip_kuwait'][1]), /^\\d{{4}}-\\d{{2}}-\\d{{2}}$/);
     assert.match(String(hiById['job_skip_iapwe'][1]), /^\\d{{4}}-\\d{{2}}-\\d{{2}}$/);
 

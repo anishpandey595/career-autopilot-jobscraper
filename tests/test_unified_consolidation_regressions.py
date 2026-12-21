@@ -321,6 +321,7 @@ def test_drive_sync_uses_flat_resumes_folder_and_excludes_skipped_pdfs(
         feed_out_path=feed_path,
         link_cache_path=cache_path,
         date_str="2026-12-21",
+        suggestion_mode=False,
         link_retries=0,
     )
     assert res["remote_folder"] == "gdrive:Career_Autopilot_Resumes/Resumes"
@@ -350,12 +351,12 @@ def test_drive_sync_second_run_hits_link_cache(
     cache_path = tmp_path / "sync" / "drive_link_cache.json"
     feed_path = tmp_path / "sync" / "daily_jobs_feed.json"
 
-    res1 = sync_radar_to_drive(db_path=db_path, resumes_dir=resumes_dir, feed_out_path=feed_path, link_cache_path=cache_path, date_str="2026-12-21", link_retries=0)
+    res1 = sync_radar_to_drive(db_path=db_path, resumes_dir=resumes_dir, feed_out_path=feed_path, link_cache_path=cache_path, date_str="2026-12-21", suggestion_mode=False, link_retries=0)
     assert res1["fresh_links_fetched"] == 5
     assert res1["cache_hits"] == 0
     link_calls.clear()
 
-    res2 = sync_radar_to_drive(db_path=db_path, resumes_dir=resumes_dir, feed_out_path=feed_path, link_cache_path=cache_path, date_str="2026-12-21", link_retries=0)
+    res2 = sync_radar_to_drive(db_path=db_path, resumes_dir=resumes_dir, feed_out_path=feed_path, link_cache_path=cache_path, date_str="2026-12-21", suggestion_mode=False, link_retries=0)
     assert res2["fresh_links_fetched"] == 0
     assert res2["cache_hits"] == 5
     assert len(link_calls) == 0
@@ -381,7 +382,7 @@ def test_drive_sync_partial_link_timeout_still_uploads_daily_feed(
     cache_path = tmp_path / "sync" / "drive_link_cache.json"
     feed_path = tmp_path / "sync" / "daily_jobs_feed.json"
 
-    res = sync_radar_to_drive(db_path=db_path, resumes_dir=resumes_dir, feed_out_path=feed_path, link_cache_path=cache_path, date_str="2026-12-21", link_retries=0)
+    res = sync_radar_to_drive(db_path=db_path, resumes_dir=resumes_dir, feed_out_path=feed_path, link_cache_path=cache_path, date_str="2026-12-21", suggestion_mode=False, link_retries=0)
     assert res["link_errors_count"] == 1
     assert active_pdf in res["link_errors"]
     assert res["feed_uploaded"] is True
@@ -441,6 +442,7 @@ def test_drive_sync_retry_recovers_transient_timeout(
         feed_out_path=tmp_path / "feed.json",
         link_cache_path=tmp_path / "cache.json",
         date_str="2026-12-21",
+        suggestion_mode=False,
         link_retries=1,
     )
     assert res["drive_links"][active_pdf] == "https://drive.google.com/recovered"
@@ -716,8 +718,8 @@ def test_unified_apps_script_syntax_safety_and_mocked_workflows() -> None:
         ("applied", "APPLIED", True),
         ("REJECTED", "REJECTED", True),
         ("IGNORED", "REJECTED", True),
-        ("SKIP", "SKIP", True),
-        ("SKIPPED", "SKIP", True),
+        ("SKIP", "SKIPPED", True),
+        ("SKIPPED", "SKIPPED", True),
         ("INTERVIEW", "INTERVIEW", True),
         ("ASSESSMENT", "ASSESSMENT", True),
         ("OFFER", "OFFER", True),

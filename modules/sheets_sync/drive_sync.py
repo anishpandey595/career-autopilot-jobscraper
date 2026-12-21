@@ -13,7 +13,7 @@ from typing import Any
 
 from modules.job_radar.models import JobStatus
 from modules.job_radar.store import JobStore
-from modules.resume_engine.naming import BASE_RESUME_FILENAMES
+from modules.resume_engine.naming import BASE_RESUME_FILENAMES, recommend_resume_for_job
 
 _DECISION_STATUS_MAP: dict[str, JobStatus] = {
     "APPLIED": JobStatus.APPLIED,
@@ -91,8 +91,10 @@ def _extract_key_specs(raw_json_str: str) -> str:
 MIN_MATCH_SCORE = 65
 
 
-def _compute_priority(match_score: float) -> str:
-    """Map 0-100 match_score cleanly to Priority tier."""
+def _compute_priority(match_score: float, status: str = "") -> str:
+    """Map 0-100 match_score cleanly to Priority tier; SKIPPED rows are always 'Filtered'."""
+    if str(status or "").strip().upper() in {"SKIP", "SKIPPED"}:
+        return "Filtered"
     if match_score >= 80:
         return "TOP PICK"
     if match_score >= 70:
@@ -140,24 +142,30 @@ def _save_link_cache(cache_path: Path, remote_folder: str, links: dict[str, str]
 def _resolve_active_pdf_names(
     resumes_path: Path,
     rows: list[sqlite3.Row],
+    *,
+    suggestion_mode: bool = True,
 ) -> list[str]:
-    """Return sorted unique PDF filenames needed: 4 base resumes + active non-skipped job PDFs."""
+    """Return sorted unique PDF filenames to upload.
+
+    In Suggestion Mode (default), uploads ONLY the 4 base resumes (zero per-job PDF uploads).
+    """
     selected: set[str] = set()
 
     for base_name in BASE_RESUME_FILENAMES:
         if (resumes_path / base_name).is_file():
             selected.add(base_name)
 
-    for row in rows:
-        status = str(row["status"] or "NEW").strip().upper()
-        if status in {"SKIP", "SKIPPED"}:
-            continue
-        raw_pdf_path = str(row["resume_pdf_path"] or "").strip()
-        if not raw_pdf_path:
-            continue
-        pdf_name = Path(raw_pdf_path).name
-        if (resumes_path / pdf_name).is_file():
-            selected.add(pdf_name)
+    if not suggestion_mode:
+        for row in rows:
+            status = str(row["status"] or "NEW").strip().upper()
+            if status in {"SKIP", "SKIPPED"}:
+                continue
+            raw_pdf_path = str(row["resume_pdf_path"] or "").strip()
+            if not raw_pdf_path:
+                continue
+            pdf_name = Path(raw_pdf_path).name
+            if (resumes_path / pdf_name).is_file():
+                selected.add(pdf_name)
 
     if not selected:
         selected.update(p.name for p in sorted(resumes_path.glob("*.pdf")))
@@ -176,6 +184,7 @@ def sync_radar_to_drive(
     remote_resumes_folder: str = DEFAULT_RESUMES_SUBFOLDER,
     date_str: str | None = None,
     limit: int = 100,
+    suggestion_mode: bool = True,
     link_timeout_sec: int = 35,
     upload_timeout_sec: int = 90,
     link_retries: int = 1,
@@ -207,7 +216,9 @@ def sync_radar_to_drive(
     finally:
         conn.close()
 
-    active_pdf_names = _resolve_active_pdf_names(resumes_path, rows)
+    active_pdf_names = _resolve_active_pdf_names(
+        resumes_path, rows, suggestion_mode=suggestion_mode
+    )
     if not active_pdf_names:
         raise FileNotFoundError(f"No PDF files found in {resumes_path}")
 
@@ -285,10 +296,30 @@ def sync_radar_to_drive(
     for row in rows:
         date_found = str(row["first_seen_at"] or row["updated_at"] or resolved_date)[:10]
         raw_status = str(row["status"] or "NEW").strip().upper()
+        if raw_status == "SKIP":
+            raw_status = "SKIPPED"
+        raw_json_str = str(row["raw_json"] or "")
+        desc_text = ""
+        if raw_json_str:
+            try:
+                desc_text = str(json.loads(raw_json_str).get("description") or "")
+            except json.JSONDecodeError:
+                desc_text = ""
+
+        rec_label, rec_pdf = recommend_resume_for_job(
+            title=str(row["title"] or ""),
+            description=desc_text,
+            lane=str(row["lane"] or ""),
+        )
         raw_pdf_path = str(row["resume_pdf_path"] or "").strip()
-        pdf_name = Path(raw_pdf_path).name if raw_pdf_path else "Anish_Universal_Resume.pdf"
-        if pdf_name not in drive_links and "Anish_Universal_Resume.pdf" in drive_links:
-            pdf_name = "Anish_Universal_Resume.pdf"
+        if suggestion_mode:
+            pdf_name = rec_pdf
+        else:
+            pdf_name = Path(raw_pdf_path).name if raw_pdf_path else rec_pdf
+            if pdf_name not in drive_links and rec_pdf in drive_links:
+                pdf_name = rec_pdf
+            elif pdf_name not in drive_links and "Anish_Universal_Resume.pdf" in drive_links:
+                pdf_name = "Anish_Universal_Resume.pdf"
 
         score = round(float(row["composite_score"] or 0.0), 1)
         raw_match = row["match_score"]
@@ -305,17 +336,18 @@ def sync_radar_to_drive(
             {
                 "date_found": date_found,
                 "status": raw_status,
-                "priority": _compute_priority(match_score),
+                "priority": _compute_priority(match_score, raw_status),
                 "score": score,
                 "match_score": match_score,
                 "lane": str(row["lane"] or ""),
                 "role_title": str(row["title"] or ""),
                 "company": str(row["company"] or ""),
                 "remote_scope": scope_display,
-                "key_specs": _extract_key_specs(str(row["raw_json"] or "")),
+                "key_specs": _extract_key_specs(raw_json_str),
                 "apply_url": str(row["apply_url"] or ""),
+                "recommended_resume": rec_label,
                 "readable_resume_file": pdf_name,
-                "drive_resume_url": drive_links.get(pdf_name, ""),
+                "drive_resume_url": drive_links.get(pdf_name, drive_links.get(rec_pdf, "")),
                 "job_id": str(row["job_id"]),
             }
         )

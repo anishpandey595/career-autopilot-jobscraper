@@ -83,7 +83,7 @@ var APPLICATIONS_HEADERS = [
   "snippet"
 ];
 
-var ACTION_STATUS_OPTIONS = ["PENDING", "APPLIED", "REJECTED", "SKIP"];
+var ACTION_STATUS_OPTIONS = ["PENDING", "APPLIED", "REJECTED"];
 
 var HEADER_ALIASES = {
   "date found": "date_found",
@@ -99,6 +99,7 @@ var HEADER_ALIASES = {
   "key specs": "key_specs",
   "direct apply url": "apply_url",
   "apply url": "apply_url",
+  "recommended resume": "readable_resume_file",
   "readable resume file": "readable_resume_file",
   "resume file": "readable_resume_file",
   "google drive resume link": "drive_resume_url",
@@ -207,7 +208,7 @@ function normalizeStatus_(rawStatus) {
     return "PENDING";
   }
   if (s === "SKIP" || s === "SKIPPED") {
-    return "SKIP";
+    return "SKIPPED";
   }
   if (s === "REJECTED" || s === "IGNORED") {
     return "REJECTED";
@@ -219,21 +220,73 @@ function isHistoryStatus_(normStatus) {
   return (
     normStatus === "APPLIED" ||
     normStatus === "REJECTED" ||
-    normStatus === "SKIP" ||
+    normStatus === "SKIPPED" ||
     normStatus === "INTERVIEW" ||
     normStatus === "ASSESSMENT" ||
     normStatus === "OFFER"
   );
 }
 
-function computePriority_(score, explicitPriority) {
+function computePriority_(score, explicitPriority, status) {
+  if (normalizeStatus_(status) === "SKIPPED") {
+    return "Filtered";
+  }
   var p = String(explicitPriority || "").trim().toUpperCase();
   if (p === "TOP PICK" || p === "HIGH" || p === "NORMAL" || p === "LOW") return p;
+  if (p === "FILTERED") return "Filtered";
   var n = Number(score || 0);
   if (n >= 80) return "TOP PICK";
   if (n >= 70) return "HIGH";
   if (n >= 65) return "NORMAL";
   return "LOW";
+}
+
+function formatTableRow_(sheet, rowIndex, numCols, isHistory, layout) {
+  var startCol = layout && layout.startCol ? layout.startCol : 1;
+  var range = sheet.getRange(rowIndex, startCol, 1, numCols);
+  if (typeof range.setBorder === "function") {
+    var borderStyle = (typeof SpreadsheetApp !== "undefined" && SpreadsheetApp.BorderStyle && SpreadsheetApp.BorderStyle.SOLID)
+      ? SpreadsheetApp.BorderStyle.SOLID
+      : "SOLID";
+    range.setBorder(true, true, true, true, true, true, "#D1D5DB", borderStyle);
+  }
+  if (typeof range.setVerticalAlignment === "function") {
+    range.setVerticalAlignment("middle");
+  }
+  if (typeof range.setFontFamily === "function") {
+    range.setFontFamily("Roboto");
+  }
+  if (typeof range.setFontSize === "function") {
+    range.setFontSize(10);
+  }
+  if (typeof range.setBackground === "function") {
+    range.setBackground(rowIndex % 2 === 0 ? "#FFFFFF" : "#F8FAFC");
+  }
+  // Enforce YYYY-MM-DD text/date formatting so raw serial dates (like 46377) never appear
+  if (layout && layout.colMap) {
+    if (layout.colMap.date_found) {
+      var dfRange = sheet.getRange(rowIndex, layout.colMap.date_found, 1, 1);
+      if (typeof dfRange.setNumberFormat === "function") {
+        dfRange.setNumberFormat("yyyy-mm-dd");
+      }
+    }
+    if (isHistory && layout.colMap.decision_date) {
+      var ddRange = sheet.getRange(rowIndex, layout.colMap.decision_date, 1, 1);
+      if (typeof ddRange.setNumberFormat === "function") {
+        ddRange.setNumberFormat("yyyy-mm-dd");
+      }
+    }
+    if (!isHistory && layout.colMap.status && typeof SpreadsheetApp !== "undefined" && SpreadsheetApp.newDataValidation) {
+      var rule = SpreadsheetApp.newDataValidation()
+        .requireValueInList(ACTION_STATUS_OPTIONS, true)
+        .setAllowInvalid(false)
+        .build();
+      var stRange = sheet.getRange(rowIndex, layout.colMap.status, 1, 1);
+      if (typeof stRange.setDataValidation === "function") {
+        stRange.setDataValidation(rule);
+      }
+    }
+  }
 }
 
 function todayDateStr_() {
@@ -300,7 +353,7 @@ function recordFromFeedItem_(item, statusOverride, decisionDate) {
     date_found: String(item.date_found || todayDateStr_()).trim(),
     decision_date: decisionDate || (isHistoryStatus_(normStatus) ? todayDateStr_() : ""),
     status: normStatus,
-    priority: computePriority_(matchScore, item.priority),
+    priority: computePriority_(matchScore, item.priority, normStatus),
     score: score,
     lane: String(item.lane || ""),
     role_title: String(item.role_title || ""),
@@ -308,7 +361,7 @@ function recordFromFeedItem_(item, statusOverride, decisionDate) {
     remote_scope: String(item.remote_scope || ""),
     key_specs: String(item.key_specs || ""),
     apply_url: String(item.apply_url || ""),
-    readable_resume_file: String(item.readable_resume_file || ""),
+    readable_resume_file: String(item.recommended_resume || item.readable_resume_file || ""),
     drive_resume_url: String(item.drive_resume_url || ""),
     job_id: String(item.job_id || "").trim()
   };
@@ -357,15 +410,18 @@ function upsertRecordIntoHistory_(historySheet, historyLayout, historyIndex, rec
   if (!record.decision_date) {
     record.decision_date = todayDateStr_();
   }
-  record.priority = computePriority_(record.score, record.priority);
+  record.priority = computePriority_(record.score, record.priority, normStatus);
 
   if (historyIndex[jobId]) {
     var targetRow = historyIndex[jobId].rowIndex;
     var existingStatus = normalizeStatus_(historyIndex[jobId].record ? historyIndex[jobId].record.status : "");
-    // NEVER overwrite user-decided APPLIED / REJECTED / INTERVIEW / ASSESSMENT / OFFER with SKIP
+    // NEVER overwrite user-decided APPLIED / REJECTED / INTERVIEW / ASSESSMENT / OFFER with SKIPPED
     var protectedStatuses = { APPLIED: true, REJECTED: true, INTERVIEW: true, ASSESSMENT: true, OFFER: true };
-    if (historyLayout.colMap.status && !(normStatus === "SKIP" && protectedStatuses[existingStatus])) {
+    if (historyLayout.colMap.status && !(normStatus === "SKIPPED" && protectedStatuses[existingStatus])) {
       historySheet.getRange(targetRow, historyLayout.colMap.status).setValue(normStatus);
+      if (historyLayout.colMap.priority && normStatus === "SKIPPED") {
+        historySheet.getRange(targetRow, historyLayout.colMap.priority).setValue("Filtered");
+      }
       if (historyIndex[jobId].record) {
         historyIndex[jobId].record.status = normStatus;
       }
@@ -376,10 +432,12 @@ function upsertRecordIntoHistory_(historySheet, historyLayout, historyIndex, rec
     if (historyLayout.colMap.drive_resume_url && record.drive_resume_url) {
       historySheet.getRange(targetRow, historyLayout.colMap.drive_resume_url).setValue(record.drive_resume_url);
     }
+    formatTableRow_(historySheet, targetRow, historyLayout.totalCols, true, historyLayout);
   } else {
     var rowValues = buildRowFromRecord_(record, HISTORY_HEADERS, historyLayout);
     var writeRow = Math.max(historySheet.getLastRow() + 1, historyLayout.dataStartRow);
     historySheet.getRange(writeRow, historyLayout.startCol, 1, rowValues.length).setValues([rowValues]);
+    formatTableRow_(historySheet, writeRow, rowValues.length, true, historyLayout);
     historyIndex[jobId] = {
       rowIndex: writeRow,
       values: rowValues,
@@ -423,10 +481,10 @@ function exportDecisionsToDrive_(syncFolder, historySheet, historyLayout) {
       var status = normalizeStatus_(rec.status);
       var jobId = String(rec.job_id || "").trim();
       if (!jobId) continue;
-      if (status === "APPLIED" || status === "REJECTED" || status === "SKIP") {
+      if (status === "APPLIED" || status === "REJECTED" || status === "SKIPPED") {
         decisions.push({
           job_id: jobId,
-          status: status === "SKIP" ? "SKIPPED" : status,
+          status: status,
           updated_at: nowIso
         });
       }
@@ -515,9 +573,12 @@ function handleRadarEdit(e) {
     var rowValues = sheet.getRange(rowIndex, actionLayout.startCol, 1, width).getValues()[0];
     var rec = rowToRecord_(rowValues, actionLayout.startCol, actionLayout.colMap);
     var normStatus = normalizeStatus_(rec.status);
-    if (normStatus === "APPLIED" || normStatus === "REJECTED" || normStatus === "SKIP") {
+    if (normStatus === "APPLIED" || normStatus === "REJECTED" || normStatus === "SKIPPED") {
       rec.status = normStatus;
       rec.decision_date = todayDateStr_();
+      if (normStatus === "SKIPPED") {
+        rec.priority = "Filtered";
+      }
       upsertRecordIntoHistory_(hist.sheet, hist.layout, historyIndex, rec);
       sheet.deleteRow(rowIndex);
       movedAny = true;
@@ -562,7 +623,7 @@ function syncDailyRadarFromDrive() {
     if (!dateFound || !jobId) continue;
 
     var normStatus = normalizeStatus_(item.status);
-    var resumeFile = String(item.readable_resume_file || "");
+    var resumeFile = String(item.recommended_resume || item.readable_resume_file || "");
     var driveUrl = String(item.drive_resume_url || "");
 
     // Never re-surface jobs already in All_Jobs_History back into Action_Queue.
@@ -605,7 +666,8 @@ function syncDailyRadarFromDrive() {
           item.match_score !== undefined && item.match_score !== null && item.match_score !== ""
             ? item.match_score
             : item.score,
-          item.priority
+          item.priority,
+          "PENDING"
         );
         action.sheet.getRange(targetRow, action.layout.colMap.priority).setValue(refreshedPriority);
       }
@@ -615,12 +677,14 @@ function syncDailyRadarFromDrive() {
       if (action.layout.colMap.drive_resume_url && driveUrl) {
         action.sheet.getRange(targetRow, action.layout.colMap.drive_resume_url).setValue(driveUrl);
       }
+      formatTableRow_(action.sheet, targetRow, action.layout.totalCols, false, action.layout);
       updatedAction++;
     } else {
       var rec = recordFromFeedItem_(item, "PENDING", "");
       var rowValues = buildRowFromRecord_(rec, ACTION_QUEUE_HEADERS, action.layout);
       var writeRow = Math.max(action.sheet.getLastRow() + 1, action.layout.dataStartRow);
       action.sheet.getRange(writeRow, action.layout.startCol, 1, rowValues.length).setValues([rowValues]);
+      formatTableRow_(action.sheet, writeRow, rowValues.length, false, action.layout);
       actionIndex[jobId] = { rowIndex: writeRow, values: rowValues, record: rec };
       appendedAction++;
     }
@@ -782,6 +846,7 @@ function syncCareerEmails() {
       var rowValues = buildRowFromRecord_(rec, APPLICATIONS_HEADERS, appLayout);
       var writeRow = Math.max(appSheet.getLastRow() + 1, appLayout.dataStartRow);
       appSheet.getRange(writeRow, appLayout.startCol, 1, rowValues.length).setValues([rowValues]);
+      formatTableRow_(appSheet, writeRow, rowValues.length, false, appLayout);
       existingThreadIds[threadId] = true;
       logged++;
     }
@@ -831,6 +896,7 @@ if (typeof module !== "undefined" && module.exports) {
     normalizeStatus_: normalizeStatus_,
     isHistoryStatus_: isHistoryStatus_,
     computePriority_: computePriority_,
+    formatTableRow_: formatTableRow_,
     detectNoiseReason: detectNoiseReason,
     isPromotionalJobAlert: isPromotionalJobAlert,
     classifyStatusEmail: classifyStatusEmail,

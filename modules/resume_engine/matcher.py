@@ -60,7 +60,12 @@ _RED_FLAG_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
             r"admin\s+assistant|executive\s+assistant|"
             r"freelance\s+writer|content\s+writer|technical\s+writer|"
             r"smart\s+contract|solidity|blockchain|web3|defi|"
-            r"iapwe|coalition\s+technologies)\b",
+            r"iapwe|coalition\s+technologies|"
+            r"community\s*(?:&|and)\s*belonging|community\s+partner|candidate\s+experience|"
+            r"people\s+partner|talent\s+partner|social\s+media\s+manager|"
+            r"product\s+manager|project\s+manager|program\s+manager|"
+            r"welsh|language\s+specialist|audio\s+specialist)\b|"
+            r"\(\s*remote\s*,\s*(?:latam|emea|us|usa|uk|eu|europe|canada)\s*\)",
             re.IGNORECASE,
         ),
     ),

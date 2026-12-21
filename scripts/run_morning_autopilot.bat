@@ -4,7 +4,7 @@ setlocal EnableExtensions EnableDelayedExpansion
 REM Career Autopilot - Unattended Morning Runner
 REM - Once-per-day lockfile: logs\ran_YYYY-MM-DD.flag
 REM - Waits up to 60s for internet connectivity after laptop wake
-REM - Runs career_cli.py morning --max-tailor 5
+REM - Runs career_cli.py morning (Suggestion-Based Resume Mode: zero Edge PDF overhead)
 REM - Cleans any leftover headless msedge.exe processes
 
 set "SCRIPT_DIR=%~dp0"
@@ -53,7 +53,7 @@ if not exist "%REPO_ROOT%\.venv\Scripts\python.exe" (
 )
 
 call "%REPO_ROOT%\.venv\Scripts\activate.bat"
-"%REPO_ROOT%\.venv\Scripts\python.exe" "%REPO_ROOT%\career_cli.py" morning --max-tailor 5 >> "%LOG_FILE%" 2>&1
+"%REPO_ROOT%\.venv\Scripts\python.exe" "%REPO_ROOT%\career_cli.py" morning >> "%LOG_FILE%" 2>&1
 set "RUN_RC=%ERRORLEVEL%"
 
 REM Clean up any leftover headless msedge.exe processes (preserve normal Edge windows)
