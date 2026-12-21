@@ -61,6 +61,13 @@ function detectNoiseReason(subject, sender, body, userEmail = "") {
     return "self_sent_email";
   }
 
+  // 1b. Job safety / scam-awareness advisories (e.g., Naukri "How to make your job search safer")
+  if (
+    /\b(?:make your job search safer|job search safer|fake job offer|fraudulent job offer|job scam|avoid job scams|beware of fake|stay safe from fraud|recruitment fraud|never pay money for a job)\b/i.test(text)
+  ) {
+    return "job_safety_advisory";
+  }
+
   // 2. Financial / stock digests
   if (
     fromLower.includes("groww.in") ||
@@ -146,8 +153,8 @@ function classifyStatusEmail(subject, sender, body, userEmail = "") {
     return { status: "REJECTED", confidence: 0.92, reason: "rejection_signal" };
   }
 
-  // Application confirmation (Greenhouse, Lever, Ashby, Internshala, LinkedIn, etc.)
-  if (/\b(thank you for applying|application received|we received your application|successfully applied|application submitted|thanks for your interest in)\b/i.test(text)) {
+  // Application confirmation (Greenhouse, Lever, Ashby, Wellfound, Internshala, LinkedIn, etc.)
+  if (/\b(thank you for applying|application received|we received your application|successfully applied|application submitted|application\s+(?:to\s+.+?\s+)?(?:was\s+|has\s+been\s+)?successfully\s+submitted|thanks for your interest in)\b/i.test(text)) {
     return { status: "APPLIED", confidence: 0.88, reason: "applied_confirmation" };
   }
 

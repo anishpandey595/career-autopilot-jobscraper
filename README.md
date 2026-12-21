@@ -52,30 +52,23 @@ Edit `data/career_profile.json` with your real `locked_facts`, education, skills
 
 ---
 
-## Google Sheets + Apps Script Setup (One-Time Checkpoints)
+## Google Sheets + Unified Apps Script Setup (Single Master Sheet)
 
-### Checkpoint #1: 24/7 Cloud Gmail Tracker (`modules/gmail_apps_script/Code.gs`)
-1. Create a Google Sheet named **Career Autopilot - Gmail Tracker**.
-2. Open **Extensions -> Apps Script**, paste the contents of [`modules/gmail_apps_script/Code.gs`](modules/gmail_apps_script/Code.gs), and save.
-3. Run `setupTriggers()` once and approve Gmail + Sheets read-only/label permissions.
-   - Polls every **15 minutes** (`syncCareerEmails`), labels processed threads `CareerAutopilot/Processed` (never deletes or sends email), and populates `Applications_Tracker` & `Job_Alerts_Inbox`.
-   - Uses `CONFIG.USER_EMAIL` (`Session.getActiveUser().getEmail()`) to automatically ignore self-sent emails.
-4. Export tabs as CSV/JSON whenever needed and ingest locally:
-   ```powershell
-   .\.venv\Scripts\python.exe career_cli.py sync-gmail --statuses .\Applications_Tracker.csv --alerts .\Job_Alerts_Inbox.csv
-   ```
+Use **one** Google Sheet (**Career Autopilot Tracker**) and **one** unified script ([`modules/sheets_sync/UnifiedCareerAutopilot.gs`](modules/sheets_sync/UnifiedCareerAutopilot.gs)) across 4 clean Row-1 / Column-A tabs:
+- **`Action_Queue`** (`A..M`): active `PENDING` jobs only (`Date Found`, `Status`, `Priority`, `Match Score`, `Lane`, `Role Title`, `Company`, `Remote Scope`, `Key Specs`, `Direct Apply URL`, `Readable Resume File`, `Google Drive Resume Link`, `Job ID`).
+- **`All_Jobs_History`** (`A..N`): archived `APPLIED`, `REJECTED`, `SKIP`/`SKIPPED`, `INTERVIEW`, `ASSESSMENT`, and `OFFER` rows with `Decision Date`.
+- **`Applications_Tracker`** (`A..I`): 24/7 Gmail status tracking only (no noisy `Job_Alerts_Inbox` or `Daily_Job_Digest` tabs created).
+- **`Resumes_Vault`**: left intact for manual reference.
 
-### Checkpoint #2: Two-Way Daily Job Radar (`modules/sheets_sync/DailyRadarSync.gs`)
 1. Configure `rclone` with a Google Drive remote named `gdrive:` (`rclone config`).
-2. Create a Google Sheet named **Career Autopilot - Daily Job Radar**.
-3. Open **Extensions -> Apps Script**, paste [`modules/sheets_sync/DailyRadarSync.gs`](modules/sheets_sync/DailyRadarSync.gs), and save.
-4. Run `setupRadarTrigger()` once from the Apps Script editor to install **both**:
-   - Daily **08:00** trigger -> `syncDailyRadarFromDrive()`
-   - Installable **`onEdit`** trigger -> `handleRadarEdit(e)` (required so Apps Script has DriveApp authorization to write `sheet_decisions.json`)
-5. **How Two-Way Sync Works**:
-   - `career_cli.py morning` pulls `gdrive:Career_Autopilot_Resumes/Sync/sheet_decisions.json` **first**, updating `data/applied_history.sqlite` so decided jobs never re-surface.
-   - After ranking and rendering readable PDFs (`First_Resume__Company__Role__Date.pdf`), `drive_sync.py` uploads PDFs + `daily_jobs_feed.json` to Drive.
-   - Editing a row's Status in `Action_Queue` to `APPLIED`, `REJECTED`, or `SKIP` automatically moves it to `All_Jobs_History` and updates `sheet_decisions.json` on Drive.
+2. Open **Extensions -> Apps Script** inside **Career Autopilot Tracker**, paste [`modules/sheets_sync/UnifiedCareerAutopilot.gs`](modules/sheets_sync/UnifiedCareerAutopilot.gs), and save.
+3. Run `setupAllTriggers()` **once** to install all three triggers in one click:
+   - Every **15 minutes** -> `syncCareerEmails()` (read-only Gmail status tracking; blocks Naukri/scam-awareness advisories, matches Wellfound `"Application to ... successfully submitted"` confirmations)
+   - Every **1 hour** -> `syncDailyRadarFromDrive()` (pulls `Sync/daily_jobs_feed.json`, appends only new `PENDING` jobs without duplicates, routes `SKIPPED` rows directly to `All_Jobs_History`)
+   - Installable **`onEdit`** -> `handleRadarEdit(e)` (moves rows edited to `APPLIED`, `REJECTED`, or `SKIP` into `All_Jobs_History` and exports `Sync/sheet_decisions.json` to Drive)
+4. **Drive Sync Reliability (`drive_sync.py`)**: Uploads only active/new PDFs + 4 base resumes into a deduplicated flat `gdrive:Career_Autopilot_Resumes/Resumes/` folder (`--ignore-existing`), caches share links in `outputs/sheets_sync/drive_link_cache.json`, and decouples `Sync/daily_jobs_feed.json` uploads so individual PDF link timeouts never block the radar feed.
+
+*(Legacy split scripts `modules/gmail_apps_script/Code.gs` and `modules/sheets_sync/DailyRadarSync.gs` remain aligned for backwards-compatible regression testing.)*
 
 ---
 

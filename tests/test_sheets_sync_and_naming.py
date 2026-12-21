@@ -85,6 +85,7 @@ def test_sync_radar_to_drive_uploads_and_exports_feed(
     monkeypatch.setattr("modules.sheets_sync.drive_sync._run_rclone", fake_run_rclone)
 
     feed_out = tmp_path / "sheets_sync" / "daily_jobs_feed.json"
+    cache_out = tmp_path / "sheets_sync" / "drive_link_cache.json"
     rc = career_cli.main(
         [
             "sync-radar",
@@ -94,6 +95,8 @@ def test_sync_radar_to_drive_uploads_and_exports_feed(
             str(resumes_dir),
             "--feed-out",
             str(feed_out),
+            "--link-cache",
+            str(cache_out),
             "--date",
             "2026-12-12",
         ]

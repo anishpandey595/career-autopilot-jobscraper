@@ -16,8 +16,8 @@ _RED_FLAG_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     (
         "US Only",
         re.compile(
-            r"\b(?:u\.?s\.?\s*only|united\s+states\s+only|us-based\s+only|"
-            r"must\s+be\s+(?:located|based)\s+in\s+(?:the\s+)?(?:us|u\.s\.|united\s+states))\b",
+            r"\b(?:u\.?s\.?a?\.?\s*only|united\s+states\s+only|us-based\s+only|"
+            r"must\s+be\s+(?:located|based)\s+in\s+(?:the\s+)?(?:us|usa|u\.s\.a?\.|united\s+states))\b",
             re.IGNORECASE,
         ),
     ),
@@ -48,7 +48,13 @@ _RED_FLAG_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
         "BPO/Sales",
         re.compile(
             r"\b(?:bpo|telecalling|cold\s+calling|telesales|voice\s+process|"
-            r"call\s+center|outbound\s+sales\s+executive)\b",
+            r"call\s+center|outbound\s+sales(?:\s+executive)?|"
+            r"account\s+executive|inside\s+sales|own\s+quota|"
+            r"product\s+marketing|partner\s+marketing|marketing\s+copywriter|"
+            r"deal\s+operations|billing\s+operations|marketplace\s+operations|"
+            r"operations\s+specialist|service\s+desk|help\s+desk|"
+            r"network\s+administrator|iam\s+engineer|corporate\s+it|it\s+engineer|"
+            r"payroll|recruiter|human\s+resources|customer\s+success)\b",
             re.IGNORECASE,
         ),
     ),

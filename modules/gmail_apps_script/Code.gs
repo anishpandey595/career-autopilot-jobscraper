@@ -133,21 +133,23 @@ function syncCareerEmails() {
       existingThreadIds.add(threadId);
     }
 
-    const alerts = parseJobAlertEmail(subject, sender, body);
-    for (let j = 0; j < alerts.length; j += 1) {
-      const a = alerts[j];
-      if (!existingAlertUrls.has(a.canonical_url)) {
-        alertSheet.appendRow([
-          threadId,
-          receivedAt,
-          a.portal,
-          a.title,
-          a.company,
-          a.apply_url,
-          a.canonical_url,
-          a.snippet,
-        ]);
-        existingAlertUrls.add(a.canonical_url);
+    if (statusRes.status === "IRRELEVANT") {
+      const alerts = parseJobAlertEmail(subject, sender, body);
+      for (let j = 0; j < alerts.length; j += 1) {
+        const a = alerts[j];
+        if (!existingAlertUrls.has(a.canonical_url)) {
+          alertSheet.appendRow([
+            threadId,
+            receivedAt,
+            a.portal,
+            a.title,
+            a.company,
+            a.apply_url,
+            a.canonical_url,
+            a.snippet,
+          ]);
+          existingAlertUrls.add(a.canonical_url);
+        }
       }
     }
 
@@ -206,6 +208,11 @@ function detectNoiseReason(subject, sender, body, userEmail) {
 
   if (selfEmail && fromLower.indexOf(selfEmail) !== -1) {
     return "self_sent_email";
+  }
+  if (
+    /\b(?:make your job search safer|job search safer|fake job offer|fraudulent job offer|job scam|avoid job scams|beware of fake|stay safe from fraud|recruitment fraud|never pay money for a job)\b/i.test(text)
+  ) {
+    return "job_safety_advisory";
   }
   if (
     fromLower.indexOf("groww.in") !== -1 ||
@@ -268,7 +275,7 @@ function classifyStatusEmail(subject, sender, body) {
   if (/\b(unfortunately|not moving forward|regret to inform|decided not to proceed|other candidates|position has been filled|not selected|application was unsuccessful)\b/i.test(text)) {
     return { status: "REJECTED", confidence: 0.92, reason: "rejection_signal" };
   }
-  if (/\b(thank you for applying|application received|we received your application|successfully applied|application submitted|thanks for your interest in)\b/i.test(text)) {
+  if (/\b(thank you for applying|application received|we received your application|successfully applied|application submitted|application\s+(?:to\s+.+?\s+)?(?:was\s+|has\s+been\s+)?successfully\s+submitted|thanks for your interest in)\b/i.test(text)) {
     return { status: "APPLIED", confidence: 0.88, reason: "applied_confirmation" };
   }
   return { status: "IRRELEVANT", confidence: 0.2, reason: "no_career_signal" };

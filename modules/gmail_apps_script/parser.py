@@ -30,6 +30,12 @@ _UNSOLICITED_INTERNSHIP_RE = re.compile(
     r"\b(?:uptricksservices\.com|earn a certificate|invite you to join our internship program|certificate of completion)\b",
     re.IGNORECASE,
 )
+_JOB_SAFETY_ADVISORY_RE = re.compile(
+    r"\b(?:make your job search safer|job search safer|fake job offer|fraudulent job offer|"
+    r"job scam|avoid job scams|beware of fake|stay safe from fraud|recruitment fraud|"
+    r"never pay money for a job)\b",
+    re.IGNORECASE,
+)
 _PROMO_JOB_ALERT_RE = re.compile(
     r"(?:new opportunities for|matching your profile|perfect match for these|desired ctc|apply for free on internshala jobs|\bis hiring for\b|\bis promoting\b)",
     re.IGNORECASE,
@@ -59,7 +65,9 @@ _REJECTED_RE = re.compile(
     re.IGNORECASE,
 )
 _APPLIED_RE = re.compile(
-    r"\b(?:thank you for applying|application received|we received your application|successfully applied|application submitted|thanks for your interest in)\b",
+    r"\b(?:thank you for applying|application received|we received your application|successfully applied|"
+    r"application submitted|application\s+(?:to\s+.+?\s+)?(?:was\s+|has\s+been\s+)?successfully\s+submitted|"
+    r"thanks for your interest in)\b",
     re.IGNORECASE,
 )
 
@@ -82,6 +90,8 @@ def detect_noise_reason(
 
     if self_email and self_email in from_lower:
         return "self_sent_email"
+    if _JOB_SAFETY_ADVISORY_RE.search(text):
+        return "job_safety_advisory"
     if "groww.in" in from_lower or _FINANCIAL_DIGEST_RE.search(text):
         return "financial_digest"
     if "sbi.co.in" in from_lower or "report.phishing" in text or _BANKING_PHISHING_RE.search(text):

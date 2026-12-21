@@ -122,6 +122,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p_radar_sync.add_argument("--db-path", default="data/applied_history.sqlite")
     p_radar_sync.add_argument("--resumes-dir", default="outputs/resumes")
     p_radar_sync.add_argument("--feed-out", default="outputs/sheets_sync/daily_jobs_feed.json")
+    p_radar_sync.add_argument("--link-cache", default="outputs/sheets_sync/drive_link_cache.json")
     p_radar_sync.add_argument("--remote-name", default="gdrive")
     p_radar_sync.add_argument("--remote-root", default="Career_Autopilot_Resumes")
     p_radar_sync.add_argument("--date", default=None)
@@ -210,6 +211,7 @@ def main(argv: list[str] | None = None) -> int:
                 db_path=args.db_path,
                 resumes_dir=args.resumes_dir,
                 feed_out_path=args.feed_out,
+                link_cache_path=args.link_cache,
                 remote_name=args.remote_name,
                 remote_root=args.remote_root,
                 date_str=args.date,
