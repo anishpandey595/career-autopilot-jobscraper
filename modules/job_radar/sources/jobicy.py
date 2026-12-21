@@ -18,8 +18,8 @@ JOBICY_API_URL = "https://jobicy.com/api/v2/remote-jobs"
 
 
 def fetch_jobicy_jobs(
-    count: int = 40,
-    timeout: float = DEFAULT_TIMEOUT_SEC,
+    count: int = 50,
+    timeout: float = 12.0,
 ) -> list[JobPosting]:
     """Fetch remote jobs from Jobicy public v2 JSON API."""
     try:

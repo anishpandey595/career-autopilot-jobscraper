@@ -9,13 +9,14 @@ from typing import Callable
 from modules.job_radar.digest import write_digest_files
 from modules.job_radar.filters import evaluate_job
 from modules.job_radar.models import DailyDigest, JobPosting, RankedJob
+from modules.job_radar.sources.arbeitnow import fetch_arbeitnow_jobs
 from modules.job_radar.sources.ats_boards import fetch_all_ats_boards
 from modules.job_radar.sources.base import SourceFetchError
+from modules.job_radar.sources.himalayas import fetch_himalayas_jobs
 from modules.job_radar.sources.jobicy import fetch_jobicy_jobs
 from modules.job_radar.sources.jobspy_adapter import fetch_jobspy_jobs, is_jobspy_available
-from modules.job_radar.sources.remoteok import fetch_remoteok_jobs
 from modules.job_radar.sources.remotive import fetch_remotive_jobs
-from modules.job_radar.sources.weworkremotely import fetch_weworkremotely_jobs
+from modules.job_radar.sources.workingnomads import fetch_workingnomads_jobs
 from modules.job_radar.store import JobStore, canonicalize_url, make_fingerprint, make_job_id
 from modules.resume_engine.matcher import match_jd
 from modules.resume_engine.naming import build_readable_resume_stem
@@ -105,11 +106,13 @@ def fetch_from_sources(
     errors: dict[str, str] = {}
 
     if "feeds" in sources or "all" in sources:
+        # 100% Free-to-Apply public JSON APIs ONLY (WeWorkRemotely & RemoteOK permanently disabled)
         feed_fetchers: list[tuple[str, Callable[[], list[JobPosting]]]] = [
+            ("himalayas", fetch_himalayas_jobs),
             ("remotive", fetch_remotive_jobs),
-            ("remoteok", fetch_remoteok_jobs),
             ("jobicy", fetch_jobicy_jobs),
-            ("weworkremotely", fetch_weworkremotely_jobs),
+            ("workingnomads", fetch_workingnomads_jobs),
+            ("arbeitnow", fetch_arbeitnow_jobs),
         ]
         for name, fn in feed_fetchers:
             try:
@@ -122,7 +125,7 @@ def fetch_from_sources(
 
     if "ats" in sources or "all" in sources:
         try:
-            ats_jobs, ats_errors = fetch_all_ats_boards(boards_path=boards_path)
+            ats_jobs, ats_errors = fetch_all_ats_boards(boards_path=boards_path, timeout=12.0)
             counts["ats_boards"] = len(ats_jobs)
             all_jobs.extend(ats_jobs)
             errors.update(ats_errors)

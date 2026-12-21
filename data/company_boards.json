@@ -1,23 +1,32 @@
 {
   "greenhouse": [
-    "vercel",
+    "gitlab",
+    "zapier",
+    "cloudflare",
+    "airbnb",
     "scaleai",
     "huggingface",
+    "vercel",
     "runwayml",
     "retool",
-    "supabase"
+    "supabase",
+    "togetherai"
   ],
   "lever": [
     "cohere",
     "mistral",
     "modal",
-    "n8n"
+    "n8n",
+    "automattic"
   ],
   "ashby": [
-    "perplexity",
+    "posthog",
     "linear",
+    "elevenlabs",
+    "langchain",
+    "ritual",
+    "perplexity",
     "anysphere",
-    "replicate",
-    "elevenlabs"
+    "replicate"
   ]
 }

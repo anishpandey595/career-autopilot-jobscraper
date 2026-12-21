@@ -5,9 +5,45 @@ from __future__ import annotations
 import re
 from datetime import datetime, timezone
 
+from urllib.parse import urlparse
+
 from modules.job_radar.models import FilterDecision, JobPosting
 
 MIN_MATCH_SCORE = 65
+
+# Strict Paid / Paywalled Job-Seeker Board URL Blocklist (subdomain-safe match)
+_PAID_OR_PAYWALLED_APPLY_DOMAINS: tuple[str, ...] = (
+    "weworkremotely.com",
+    "remoteok.com",
+    "remoteok.io",
+    "flexjobs.com",
+    "virtualvocations.com",
+    "remote.co",
+    "theladders.com",
+    "jobleads.com",
+    "dynamitejobs.com",
+    "nodesk.co",
+    "justremote.co",
+    "workingnotworking.com",
+)
+
+
+def is_free_to_apply_url(url: str | None) -> bool:
+    """Return False if url belongs to any paid/paywalled seeker board domain or subdomain."""
+    raw = (url or "").strip()
+    if not raw:
+        return True
+    try:
+        parsed = urlparse(raw if "://" in raw else f"https://{raw}")
+        host = (parsed.hostname or "").lower().rstrip(".")
+    except ValueError:
+        return True
+    if not host:
+        return True
+    for blocked in _PAID_OR_PAYWALLED_APPLY_DOMAINS:
+        if host == blocked or host.endswith(f".{blocked}"):
+            return False
+    return True
 
 # Hard geo-lock & citizenship patterns checked against full text (title + location + JD)
 _GEO_KILL_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
@@ -339,6 +375,9 @@ def evaluate_job(job: JobPosting) -> FilterDecision:
     full_text = f"{title}\n{loc_and_scope}\n{job.description}"
 
     kill_reasons: list[str] = []
+
+    if not is_free_to_apply_url(job.apply_url) or not is_free_to_apply_url(job.canonical_url):
+        kill_reasons.append("Paid / Paywalled Job Board")
 
     for label, pattern in _GEO_KILL_PATTERNS:
         if pattern.search(full_text):
