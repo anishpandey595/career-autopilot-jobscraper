@@ -88,13 +88,18 @@ def _extract_key_specs(raw_json_str: str) -> str:
     return str(raw.get("location") or "N/A")
 
 
-def _compute_priority(score: float) -> str:
-    """Map composite score to human-readable priority label."""
-    if score >= 120:
+MIN_MATCH_SCORE = 65
+
+
+def _compute_priority(match_score: float) -> str:
+    """Map 0-100 match_score cleanly to Priority tier."""
+    if match_score >= 80:
+        return "TOP PICK"
+    if match_score >= 70:
         return "HIGH"
-    if score >= 100:
-        return "MEDIUM"
-    return "NORMAL"
+    if match_score >= MIN_MATCH_SCORE:
+        return "NORMAL"
+    return "LOW"
 
 
 def _load_link_cache(cache_path: Path, remote_folder: str) -> dict[str, str]:
@@ -190,7 +195,7 @@ def sync_radar_to_drive(
     try:
         rows = conn.execute(
             """
-            SELECT job_id, status, composite_score, lane, title, company,
+            SELECT job_id, status, composite_score, match_score, lane, title, company,
                    remote_scope, salary_normalized, apply_url, resume_pdf_path,
                    first_seen_at, updated_at, raw_json
             FROM jobs
@@ -286,6 +291,8 @@ def sync_radar_to_drive(
             pdf_name = "Anish_Universal_Resume.pdf"
 
         score = round(float(row["composite_score"] or 0.0), 1)
+        raw_match = row["match_score"]
+        match_score = int(raw_match) if raw_match is not None else int(min(100, max(0, score)))
         remote_scope = str(row["remote_scope"] or "Unknown")
         salary = str(row["salary_normalized"] or "Not Disclosed")
         scope_display = (
@@ -298,8 +305,9 @@ def sync_radar_to_drive(
             {
                 "date_found": date_found,
                 "status": raw_status,
-                "priority": _compute_priority(score),
+                "priority": _compute_priority(match_score),
                 "score": score,
+                "match_score": match_score,
                 "lane": str(row["lane"] or ""),
                 "role_title": str(row["title"] or ""),
                 "company": str(row["company"] or ""),

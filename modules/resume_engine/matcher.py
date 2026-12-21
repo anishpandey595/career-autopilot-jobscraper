@@ -54,7 +54,13 @@ _RED_FLAG_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
             r"deal\s+operations|billing\s+operations|marketplace\s+operations|"
             r"operations\s+specialist|service\s+desk|help\s+desk|"
             r"network\s+administrator|iam\s+engineer|corporate\s+it|it\s+engineer|"
-            r"payroll|recruiter|human\s+resources|customer\s+success)\b",
+            r"payroll|recruiter|human\s+resources|customer\s+success|"
+            r"ads?\s+quality\s+rater|search\s+quality\s+rater|quality\s+rater|"
+            r"office\s+assistant|virtual\s+assistant|administrative\s+assistant|"
+            r"admin\s+assistant|executive\s+assistant|"
+            r"freelance\s+writer|content\s+writer|technical\s+writer|"
+            r"smart\s+contract|solidity|blockchain|web3|defi|"
+            r"iapwe|coalition\s+technologies)\b",
             re.IGNORECASE,
         ),
     ),

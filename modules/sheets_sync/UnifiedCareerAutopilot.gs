@@ -228,11 +228,12 @@ function isHistoryStatus_(normStatus) {
 
 function computePriority_(score, explicitPriority) {
   var p = String(explicitPriority || "").trim().toUpperCase();
-  if (p) return p;
+  if (p === "TOP PICK" || p === "HIGH" || p === "NORMAL" || p === "LOW") return p;
   var n = Number(score || 0);
-  if (n >= 120) return "HIGH";
-  if (n >= 100) return "MEDIUM";
-  return "NORMAL";
+  if (n >= 80) return "TOP PICK";
+  if (n >= 70) return "HIGH";
+  if (n >= 65) return "NORMAL";
+  return "LOW";
 }
 
 function todayDateStr_() {
@@ -292,11 +293,14 @@ function buildRowFromRecord_(record, headers, layout) {
 function recordFromFeedItem_(item, statusOverride, decisionDate) {
   var normStatus = statusOverride || normalizeStatus_(item.status);
   var score = Number(item.score || 0);
+  var matchScore = item.match_score !== undefined && item.match_score !== null && item.match_score !== ""
+    ? Number(item.match_score)
+    : score;
   return {
     date_found: String(item.date_found || todayDateStr_()).trim(),
     decision_date: decisionDate || (isHistoryStatus_(normStatus) ? todayDateStr_() : ""),
     status: normStatus,
-    priority: computePriority_(score, item.priority),
+    priority: computePriority_(matchScore, item.priority),
     score: score,
     lane: String(item.lane || ""),
     role_title: String(item.role_title || ""),
@@ -357,8 +361,14 @@ function upsertRecordIntoHistory_(historySheet, historyLayout, historyIndex, rec
 
   if (historyIndex[jobId]) {
     var targetRow = historyIndex[jobId].rowIndex;
-    if (historyLayout.colMap.status) {
+    var existingStatus = normalizeStatus_(historyIndex[jobId].record ? historyIndex[jobId].record.status : "");
+    // NEVER overwrite user-decided APPLIED / REJECTED / INTERVIEW / ASSESSMENT / OFFER with SKIP
+    var protectedStatuses = { APPLIED: true, REJECTED: true, INTERVIEW: true, ASSESSMENT: true, OFFER: true };
+    if (historyLayout.colMap.status && !(normStatus === "SKIP" && protectedStatuses[existingStatus])) {
       historySheet.getRange(targetRow, historyLayout.colMap.status).setValue(normStatus);
+      if (historyIndex[jobId].record) {
+        historyIndex[jobId].record.status = normStatus;
+      }
     }
     if (historyLayout.colMap.readable_resume_file && record.readable_resume_file) {
       historySheet.getRange(targetRow, historyLayout.colMap.readable_resume_file).setValue(record.readable_resume_file);
@@ -568,19 +578,37 @@ function syncDailyRadarFromDrive() {
     }
 
     // Route APPLIED / REJECTED / SKIP / SKIPPED / INTERVIEW / ASSESSMENT / OFFER directly to history.
+    // If the row is currently PENDING in Action_Queue, auto-archive it to All_Jobs_History with today's Decision Date.
+    // NEVER touch user-marked APPLIED or REJECTED rows already in Action_Queue.
     if (isHistoryStatus_(normStatus)) {
       if (actionIndex[jobId]) {
+        var existingActionStatus = normalizeStatus_(
+          actionIndex[jobId].record ? actionIndex[jobId].record.status : ""
+        );
+        if (existingActionStatus === "APPLIED" || existingActionStatus === "REJECTED") {
+          // Preserve user decision (safety guard even if sweep didn't run)
+          continue;
+        }
         action.sheet.deleteRow(actionIndex[jobId].rowIndex);
         actionIndex = indexSheetByJobId_(action.sheet, action.layout, ACTION_QUEUE_HEADERS);
       }
-      upsertRecordIntoHistory_(hist.sheet, hist.layout, historyIndex, recordFromFeedItem_(item, normStatus));
+      upsertRecordIntoHistory_(hist.sheet, hist.layout, historyIndex, recordFromFeedItem_(item, normStatus, todayDateStr_()));
       routedHistory++;
       continue;
     }
 
-    // Actionable PENDING job: carry forward untouched PENDING rows without duplicates.
+    // Actionable PENDING job: carry forward untouched PENDING rows without duplicates and refresh Priority/links.
     if (actionIndex[jobId]) {
       var targetRow = actionIndex[jobId].rowIndex;
+      if (action.layout.colMap.priority) {
+        var refreshedPriority = computePriority_(
+          item.match_score !== undefined && item.match_score !== null && item.match_score !== ""
+            ? item.match_score
+            : item.score,
+          item.priority
+        );
+        action.sheet.getRange(targetRow, action.layout.colMap.priority).setValue(refreshedPriority);
+      }
       if (action.layout.colMap.readable_resume_file && resumeFile) {
         action.sheet.getRange(targetRow, action.layout.colMap.readable_resume_file).setValue(resumeFile);
       }

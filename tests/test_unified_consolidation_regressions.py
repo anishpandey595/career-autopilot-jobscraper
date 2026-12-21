@@ -470,7 +470,8 @@ def test_drive_sync_feed_includes_priority_field_and_skipped_for_history_routing
     )
     data = json.loads(feed_path.read_text(encoding="utf-8"))
     by_id = {j["job_id"]: j for j in data["jobs"]}
-    assert by_id["job_active_1"]["priority"] == "HIGH"
+    assert by_id["job_active_1"]["priority"] == "TOP PICK"
+    assert by_id["job_active_1"]["match_score"] == 90
     assert by_id["job_skip_1"]["status"] == "SKIPPED"
 
 

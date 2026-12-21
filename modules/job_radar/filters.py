@@ -1,4 +1,4 @@
-"""Precision geo/seniority/junk hard filters, foreign-remote/AI boosts, and salary normalizer."""
+"""Precision allowlist geo-filter, role/company/seniority hard filters, score gates, and salary normalizer."""
 
 from __future__ import annotations
 
@@ -7,7 +7,9 @@ from datetime import datetime, timezone
 
 from modules.job_radar.models import FilterDecision, JobPosting
 
-# Hard geo-lock & citizenship patterns (never match "US timezone overlap welcome")
+MIN_MATCH_SCORE = 65
+
+# Hard geo-lock & citizenship patterns checked against full text (title + location + JD)
 _GEO_KILL_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     (
         "US Only",
@@ -32,8 +34,8 @@ _GEO_KILL_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     (
         "Region Lock (UK/EU/Canada)",
         re.compile(
-            r"\b(?:must\s+reside\s+in\s+(?:the\s+)?(?:uk|u\.k\.|eu|europe|canada|spain|netherlands|philippines|latam|emea)|"
-            r"(?:uk|u\.k\.|eu|europe|canada|north\s+america|spain|netherlands|philippines|latam|emea)\s+only)\b",
+            r"\b(?:must\s+reside\s+in\s+(?:the\s+)?(?:uk|u\.k\.|eu|europe|canada|spain|netherlands|philippines|latam|emea|germany|kuwait|serbia|lithuania)|"
+            r"(?:uk|u\.k\.|eu|europe|canada|north\s+america|spain|netherlands|philippines|latam|emea|germany|kuwait|serbia|lithuania|singapore)\s+only)\b",
             re.IGNORECASE,
         ),
     ),
@@ -46,31 +48,59 @@ _GEO_KILL_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ),
 ]
 
-# Explicit non-India locations checked strictly against location/remote_scope field
-# (NEVER overridden by generic words like "worldwide" in job description body).
-_EXPLICIT_NON_INDIA_LOC_RE = re.compile(
-    r"\b(?:usa|u\.s\.a?\.?|united\s+states|us\s+only|"
+# --- Strict Allowlist Geo-Filtering (applied strictly to location / fallback remote_scope) ---
+# Generic boilerplate words stripped when checking if a location field is unspecified remote.
+_GENERIC_REMOTE_WORDS_RE = re.compile(
+    r"\b(?:fully\s+remote|100%\s+remote|remote\s+only|remote|distributed|flexible|"
+    r"unknown|unspecified|n/a|na|none|anywhere|global|worldwide|work\s+from\s+anywhere|"
+    r"anywhere\s+in\s+the\s+world|everywhere|international)\b",
+    re.IGNORECASE,
+)
+
+# Explicit India / Global / APAC allowlist tokens
+_INDIA_ALLOW_RE = re.compile(
+    r"\b(?:india|indian|bengaluru|bangalore|mumbai|delhi|new\s+delhi|ncr|"
+    r"gurugram|gurgaon|noida|hyderabad|pune|chennai|kolkata|ahmedabad|jaipur|"
+    r"kochi|chandigarh|ist|gmt\s*\+?\s*5:?30|utc\s*\+?\s*5:?30)\b",
+    re.IGNORECASE,
+)
+_GLOBAL_ALLOW_RE = re.compile(
+    r"\b(?:worldwide|global(?:\s+remote)?|work\s+from\s+anywhere|"
+    r"anywhere\s+in\s+the\s+world|anywhere|everywhere|international(?:\s+remote)?)\b",
+    re.IGNORECASE,
+)
+_APAC_ALLOW_RE = re.compile(
+    r"\b(?:apac|asia(?:\s*-?\s*pacific)?)\b",
+    re.IGNORECASE,
+)
+
+# Explicit non-India countries/cities/regions used to catch compound restrictions like
+# "Belgrade (Remote)", "APAC (Singapore Only)", "EMEA, LATAM, Canada, USA", "Kuwait City, Kuwait".
+_NON_INDIA_SPECIFIC_RE = re.compile(
+    r"\b(?:usa|u\.s\.a?\.?|united\s+states|us\s+only|north\s+america|"
     r"new\s+york|san\s+francisco|los\s+angeles|austin|seattle|boston|chicago|miami|denver|atlanta|"
     r"california|texas|florida|virginia|massachusetts|washington\s+dc|"
     r"uk|u\.k\.|united\s+kingdom|london|england|scotland|manchester|ireland|dublin|"
-    r"eu|europe|emea|germany|berlin|munich|france|paris|spain|madrid|barcelona|"
-    r"netherlands|amsterdam|poland|warsaw|portugal|lisbon|italy|milan|rome|"
-    r"sweden|stockholm|norway|denmark|finland|switzerland|zurich|belgium|austria|vienna|czech|romania|"
-    r"canada|toronto|vancouver|montreal|north\s+america|"
-    r"latam|latin\s+america|south\s+america|brazil|mexico|argentina|colombia|chile|"
-    r"philippines|manila|oceania|australia|sydney|melbourne|new\s+zealand|"
-    r"japan|tokyo|korea|israel|tel\s+aviv|south\s+africa|nigeria|kenya)\b",
+    r"eu|europe|european\s+union|emea|germany|berlin|munich|france|paris|spain|madrid|barcelona|"
+    r"netherlands|amsterdam|poland|warsaw|krakow|portugal|lisbon|italy|milan|rome|"
+    r"sweden|stockholm|norway|oslo|denmark|copenhagen|finland|helsinki|"
+    r"switzerland|zurich|belgium|brussels|austria|vienna|czech|prague|romania|bucharest|"
+    r"bulgaria|sofia|hungary|budapest|greece|athens|croatia|zagreb|"
+    r"lithuania|vilnius|latvia|riga|estonia|tallinn|serbia|belgrade|ukraine|kyiv|russia|moscow|"
+    r"turkey|istanbul|kuwait(?:\s+city)?|uae|dubai|abu\s+dhabi|saudi\s+arabia|riyadh|"
+    r"qatar|doha|bahrain|oman|jordan|egypt|cairo|israel|tel\s+aviv|"
+    r"canada|toronto|vancouver|montreal|latam|latin\s+america|south\s+america|"
+    r"brazil|mexico|argentina|colombia|chile|peru|"
+    r"philippines|manila|singapore|indonesia|jakarta|vietnam|hanoi|thailand|bangkok|"
+    r"malaysia|kuala\s+lumpur|hong\s+kong|taiwan|taipei|china|beijing|shanghai|"
+    r"japan|tokyo|korea|seoul|pakistan|lahore|karachi|bangladesh|dhaka|sri\s+lanka|colombo|nepal|kathmandu|"
+    r"oceania|australia|sydney|melbourne|new\s+zealand|auckland|"
+    r"south\s+africa|cape\s+town|johannesburg|nigeria|lagos|kenya|nairobi)\b",
     re.IGNORECASE,
 )
 _EXPLICIT_LOC_STATE_CODE_RE = re.compile(r",\s*(?:NY|CA|TX|WA|MA|IL|FL|VA|CO|GA|NC|NJ|PA)\b")
 
-_LOC_FIELD_INDIA_OR_GLOBAL_RE = re.compile(
-    r"\b(?:india|worldwide|global|work\s+from\s+anywhere|anywhere\s+in\s+the\s+world|"
-    r"everywhere|apac|international|asia)\b",
-    re.IGNORECASE,
-)
-
-# Non-target Corporate Sales / Marketing / Ops / IT / Admin / HR titles
+# Non-target Corporate Sales / Marketing / Ops / IT / Admin / HR / Rater / Writer / Web3 titles
 _NON_TARGET_TITLE_RE = re.compile(
     r"\b(?:sales|account\s+executive|inside\s+sales|own\s+quota|quota|outbound\s+sales|"
     r"business\s+development\s+rep(?:resentative)?|bdr|sdr|pre-?sales|post-?sales|"
@@ -81,7 +111,17 @@ _NON_TARGET_TITLE_RE = re.compile(
     r"service\s+desk|help\s+desk|network\s+administrator|network\s+admin|"
     r"iam\s+engineer|corporate\s+it|it\s+engineer|it\s+support|desktop\s+support|"
     r"payroll|recruiter|talent\s+acquisition|human\s+resources|people\s+ops|"
-    r"customer\s+success|graphic\s+designer|artist)\b",
+    r"customer\s+success|graphic\s+designer|artist|"
+    r"ads?\s+quality\s+rater|search\s+quality\s+rater|quality\s+rater|"
+    r"office\s+assistant|virtual\s+assistant|administrative\s+assistant|admin\s+assistant|executive\s+assistant|"
+    r"freelance\s+writer|content\s+writer|technical\s+writer|"
+    r"smart\s+contract|solidity|blockchain|web3|defi)\b",
+    re.IGNORECASE,
+)
+
+# Known noisy/low-signal companies blocked outright
+_NON_TARGET_COMPANY_RE = re.compile(
+    r"\b(?:iapwe|coalition\s+technologies)\b",
     re.IGNORECASE,
 )
 
@@ -161,6 +201,73 @@ _SALARY_INR_RE = re.compile(
 )
 
 
+def passes_min_score_gate(score: float | int, min_score: int = MIN_MATCH_SCORE) -> bool:
+    """Return True if score meets the minimum relevance gate."""
+    return float(score) >= float(min_score)
+
+
+def _strip_generic_remote_tokens(text: str) -> str:
+    """Remove boilerplate remote/punctuation tokens to see if specific place names remain."""
+    cleaned = _GENERIC_REMOTE_WORDS_RE.sub(" ", text)
+    cleaned = re.sub(r"[\s,;:|/\-–()\[\]]+", " ", cleaned).strip()
+    return cleaned
+
+
+def _evaluate_location_allowlist(loc_raw: str, scope_raw: str) -> tuple[bool, str | None, str]:
+    """Evaluate strict India / Worldwide / APAC allowlist on location (fallback remote_scope).
+
+    Returns (allowed, kill_reason_or_none, normalized_scope_label).
+    Generic words in job description are NEVER consulted here.
+    """
+    primary = (loc_raw or "").strip()
+    fallback = (scope_raw or "").strip()
+
+    # Check whether primary itself is empty / generic ("Remote", "Unknown", etc.)
+    primary_remainder = _strip_generic_remote_tokens(primary)
+    primary_is_generic = not primary or not primary_remainder
+
+    # Strictly inspect primary location if it names any concrete place
+    target = primary if not primary_is_generic else (fallback if fallback else primary)
+    target_lower = target.lower()
+
+    if not target or not target.strip():
+        return True, None, "Remote"
+
+    # Strip "(Remote)", "Remote", etc. to inspect actual geographic constraints
+    stripped = re.sub(r"\(\s*remote\s*\)", " ", target, flags=re.IGNORECASE)
+    stripped = re.sub(r"\b(?:fully\s+remote|100%\s+remote|remote\s+only|remote|unknown|unspecified|n/a|na|none|flexible|distributed)\b", " ", stripped, flags=re.IGNORECASE)
+    stripped_clean = re.sub(r"[\s,;:|/\-–()\[\]]+", " ", stripped).strip()
+
+    # Pure generic remote (e.g. "Remote", "Fully Remote", "Unknown", "") -> allowed
+    if not stripped_clean:
+        return True, None, target if target_lower not in {"unknown", "unspecified", "n/a", "na", "none"} else "Remote"
+
+    has_india = bool(_INDIA_ALLOW_RE.search(target))
+    has_global = bool(_GLOBAL_ALLOW_RE.search(target))
+    has_apac = bool(_APAC_ALLOW_RE.search(target))
+    has_non_india = bool(
+        _NON_INDIA_SPECIFIC_RE.search(target)
+        or _EXPLICIT_LOC_STATE_CODE_RE.search(target)
+    )
+
+    # Hard-reject if target names a non-India country/city/region without explicit India or Global-open term
+    if has_non_india and not (has_india or has_global):
+        if re.search(r"\b(?:usa|u\.s\.a?\.?|united\s+states|us\s+only)\b", target, re.IGNORECASE) or _EXPLICIT_LOC_STATE_CODE_RE.search(target):
+            return False, "US Only", target
+        return False, "Region Lock (Not in Allowlist)", target
+
+    # Pure Allowlist Check: anything not matching India, Worldwide/Global/Anywhere, or APAC is rejected!
+    if not (has_india or has_global or has_apac):
+        return False, "Region Lock (Not in Allowlist)", target
+
+    # Passed allowlist cleanly
+    if has_india:
+        return True, None, target
+    if has_global:
+        return True, None, "Worldwide / Global Remote"
+    return True, None, target
+
+
 def normalize_salary(raw: str | None) -> str:
     """Normalize USD/INR/hourly salary strings cleanly; default to 'Not Disclosed'."""
     text = (raw or "").strip()
@@ -223,8 +330,9 @@ def _compute_freshness_boost(published_at: str) -> int:
 
 
 def evaluate_job(job: JobPosting) -> FilterDecision:
-    """Evaluate a JobPosting against hard auto-killers and foreign-remote/AI boosts."""
+    """Evaluate a JobPosting against strict allowlist geo-rules, role/company blocks, and boosts."""
     title = job.title or ""
+    company = job.company or ""
     loc_raw = (job.location or "").strip()
     scope_raw = (job.remote_scope or "").strip()
     loc_and_scope = f"{loc_raw} {scope_raw}".strip()
@@ -236,53 +344,19 @@ def evaluate_job(job: JobPosting) -> FilterDecision:
         if pattern.search(full_text):
             kill_reasons.append(label)
 
-    # Strict location precedence: explicit non-India location in location (or fallback remote_scope)
-    # is HARD-BLOCKED even if remote_scope/description mentions "worldwide" / "anywhere".
-    loc_raw_has_global_or_india = bool(_LOC_FIELD_INDIA_OR_GLOBAL_RE.search(loc_raw))
-    scope_raw_has_global_or_india = bool(_LOC_FIELD_INDIA_OR_GLOBAL_RE.search(scope_raw))
-    loc_raw_has_non_india = bool(
-        _EXPLICIT_NON_INDIA_LOC_RE.search(loc_raw)
-        or _EXPLICIT_LOC_STATE_CODE_RE.search(loc_raw)
-    )
-    scope_raw_has_non_india = bool(
-        _EXPLICIT_NON_INDIA_LOC_RE.search(scope_raw)
-        or _EXPLICIT_LOC_STATE_CODE_RE.search(scope_raw)
-    )
-    loc_field_has_non_india = (
-        (loc_raw_has_non_india and not loc_raw_has_global_or_india)
-        or (not loc_raw and scope_raw_has_non_india and not scope_raw_has_global_or_india)
-    )
-    if not loc_raw_has_non_india and scope_raw_has_non_india and not scope_raw_has_global_or_india:
-        loc_field_has_non_india = True
-
-    loc_field_has_global_or_india = (
-        loc_raw_has_global_or_india
-        or (not loc_raw_has_non_india and scope_raw_has_global_or_india)
-    )
-
-    if loc_field_has_non_india:
-        target_loc_text = loc_raw if loc_raw_has_non_india else scope_raw
-        if re.search(r"\b(?:usa|u\.s\.a?\.?|united\s+states|us\s+only)\b", target_loc_text, re.IGNORECASE) or _EXPLICIT_LOC_STATE_CODE_RE.search(target_loc_text):
-            kill_reasons.append("US Only")
-        else:
-            kill_reasons.append("Region Lock (Non-India Location)")
-
-    # Pure location field equal to just "US" / "United States" / "USA" without India/Worldwide in location field
-    loc_lower = loc_and_scope.lower()
-    pure_us_loc = any(
-        re.fullmatch(r"\s*(?:usa|u\.s\.a?\.?|united\s+states|us)\s*", (val or "").lower())
-        for val in (job.location, job.remote_scope)
-    )
-    if pure_us_loc and not loc_raw_has_global_or_india:
-        if "US Only" not in kill_reasons:
-            kill_reasons.append("US Only")
+    loc_allowed, loc_kill_reason, resolved_scope = _evaluate_location_allowlist(loc_raw, scope_raw)
+    if not loc_allowed and loc_kill_reason:
+        kill_reasons.append(loc_kill_reason)
 
     for label, pattern in _HARDWARE_AND_COMP_KILL_PATTERNS:
         if pattern.search(full_text):
             kill_reasons.append(label)
 
     if _NON_TARGET_TITLE_RE.search(title):
-        kill_reasons.append("Non-Target Role (Sales/Marketing/Ops/IT)")
+        kill_reasons.append("Non-Target Role (Sales/Marketing/Ops/IT/Rater/Writer/Web3)")
+
+    if _NON_TARGET_COMPANY_RE.search(company):
+        kill_reasons.append("Blocked Company (Low-Signal/Spam)")
 
     if _SENIOR_TITLE_RE.search(title):
         kill_reasons.append("Seniority (Title)")
@@ -292,19 +366,16 @@ def evaluate_job(job: JobPosting) -> FilterDecision:
     # Deduplicate kill_reasons preserving order
     deduped_kills = list(dict.fromkeys(kill_reasons))
 
-    # Boosts & strict remote_scope display (never override explicit non-India loc_raw with "Worldwide")
-    if loc_field_has_non_india:
-        remote_scope = loc_raw or scope_raw or "Restricted"
+    # Boosts & strict remote_scope display (never override rejected location with "Worldwide")
+    if not loc_allowed:
+        remote_scope = resolved_scope
         foreign_remote_boost = 0
-    elif "india" in loc_lower or "apac" in loc_lower or "worldwide" in loc_lower:
-        remote_scope = scope_raw if scope_raw and scope_raw != "Unknown" else (loc_raw or "Worldwide / Global Remote")
-        foreign_remote_boost = 15
-    elif loc_field_has_global_or_india:
-        remote_scope = "Worldwide / Global Remote"
+    elif _INDIA_ALLOW_RE.search(loc_raw) or _APAC_ALLOW_RE.search(loc_raw) or _GLOBAL_ALLOW_RE.search(loc_raw):
+        remote_scope = resolved_scope
         foreign_remote_boost = 15
     else:
         foreign_remote_boost = 15 if _GLOBAL_FRIENDLY_RE.search(full_text) else 0
-        remote_scope = scope_raw if scope_raw and scope_raw != "Unknown" else (loc_raw or "Remote")
+        remote_scope = resolved_scope
 
     text_lower = full_text.lower()
     ai_hits = sum(
